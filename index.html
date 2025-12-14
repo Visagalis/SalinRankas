@@ -1,0 +1,444 @@
+
+import React, { useState } from 'react';
+import { 
+  Megaphone, 
+  CalendarDays, 
+  MapPin, 
+  Facebook, 
+  ShieldAlert, 
+  Copy, 
+  CheckCheck, 
+  Flame,
+  Radio,
+  Share2,
+  Clock,
+  AlertTriangle,
+  Users,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Gavel,
+  History,
+  Scale,
+  Info
+} from 'lucide-react';
+
+// --- Pagalbinė funkcija kopijavimui ---
+const copyToClipboard = (text: string, onSuccess: () => void) => {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(onSuccess);
+  } else {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-9999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch (err) {
+      console.error('Kopijavimas nepavyko', err);
+    }
+    document.body.removeChild(textArea);
+  }
+};
+
+// --- Komponentai ---
+
+const Toast = ({ show }: { show: boolean }) => (
+  <div className={`fixed bottom-24 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full shadow-lg transition-all duration-300 flex items-center gap-2 z-50 ${show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
+    <CheckCheck size={16} className="text-green-400" />
+    <span className="text-sm font-bold">Nukopijuota!</span>
+  </div>
+);
+
+const TimelineEvent = ({ date, title, desc, status }: { date: string, title: string, desc: string, status: 'past' | 'current' | 'future' }) => {
+  const getColors = () => {
+    switch(status) {
+      case 'past': return { dot: 'bg-slate-300 border-slate-400', text: 'text-slate-500', bg: 'bg-slate-50 border-slate-100' };
+      case 'current': return { dot: 'bg-red-600 border-red-600 animate-pulse', text: 'text-red-700', bg: 'bg-red-50 border-red-200 shadow-md' };
+      case 'future': return { dot: 'bg-white border-slate-300', text: 'text-slate-800', bg: 'bg-white border-slate-200' };
+    }
+  };
+  const colors = getColors();
+
+  return (
+    <div className="relative pl-8 pb-8 last:pb-0">
+      <div className="absolute left-[11px] top-8 bottom-0 w-0.5 bg-slate-200" />
+      <div className={`absolute left-0 top-1 w-6 h-6 rounded-full border-4 z-10 ${colors.dot}`} />
+      
+      <div className={`p-4 rounded-xl border transition-all ${colors.bg}`}>
+        <span className="text-xs font-bold uppercase tracking-wider block mb-1 opacity-70">{date}</span>
+        <h3 className={`font-bold text-lg leading-tight mb-2 ${colors.text}`}>{title}</h3>
+        <p className="text-sm text-slate-600 leading-relaxed">{desc}</p>
+      </div>
+    </div>
+  );
+};
+
+const ComparisonCard = ({ title, oldState, newState, impact, emfa, icon }: { title: string, oldState: string, newState: string, impact: string, emfa: string, icon: any }) => (
+  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+    {/* Header */}
+    <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center gap-2">
+      <div className="bg-white p-1.5 rounded-lg border border-slate-100 shadow-sm text-slate-700">
+        {icon}
+      </div>
+      <h3 className="font-bold text-slate-800 text-lg">{title}</h3>
+    </div>
+    
+    {/* Grid Comparison */}
+    <div className="p-4 grid grid-cols-[1fr,auto,1fr] gap-3 items-start text-sm border-b border-slate-100">
+      <div className="text-center bg-green-50/50 p-2 rounded-lg border border-green-100 h-full">
+        <div className="font-bold text-green-700 uppercase text-[10px] mb-1 flex items-center justify-center gap-1">
+           <CheckCheck size={10} /> Dabar
+        </div>
+        <div className="text-slate-700 font-medium leading-tight text-xs">{oldState}</div>
+      </div>
+      
+      <ArrowRight className="text-slate-300 mt-4" size={20} />
+      
+      <div className="text-center bg-red-50/50 p-2 rounded-lg border border-red-100 h-full">
+        <div className="font-bold text-red-600 uppercase text-[10px] mb-1 flex items-center justify-center gap-1">
+           <AlertTriangle size={10} /> Siūloma
+        </div>
+        <div className="text-slate-900 font-bold leading-tight text-xs">{newState}</div>
+      </div>
+    </div>
+
+    {/* EMFA Violation Block */}
+    <div className="bg-indigo-50 px-4 py-3 border-b border-indigo-100 flex items-start gap-3 relative overflow-hidden">
+      <div className="absolute top-0 right-0 p-2 opacity-5">
+        <Scale size={60} />
+      </div>
+      <div className="bg-indigo-100 p-1.5 rounded-full text-indigo-700 mt-0.5 flex-shrink-0">
+        <Scale size={16} />
+      </div>
+      <div className="relative z-10">
+        <div className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider mb-0.5">ES Teisės Kirtis (EMFA)</div>
+        <div className="text-xs text-indigo-900 font-medium leading-relaxed">
+          {emfa}
+        </div>
+      </div>
+    </div>
+
+    {/* Local Impact */}
+    <div className="bg-red-50 px-4 py-2 flex items-start gap-2">
+      <div className="text-[10px] text-red-800 leading-relaxed font-medium">
+        <span className="font-bold uppercase text-red-900 mr-1">Grėsmė:</span> {impact}
+      </div>
+    </div>
+  </div>
+);
+
+const ScheduleItem = ({ day, date, time, title, desc, icon, active = false }: { day: string, date: string, time: string, title: string, desc: string, icon: any, active?: boolean }) => (
+  <div className={`mb-4 rounded-2xl border overflow-hidden transition-all ${active ? 'border-red-500 shadow-lg shadow-red-100 ring-1 ring-red-200' : 'border-slate-200 bg-white'}`}>
+    {/* Date Header - UX FIX: Full width header instead of crammed left column */}
+    <div className={`px-4 py-2 flex justify-between items-center ${active ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+      <span className="text-xs font-bold uppercase tracking-wider">{day}, {date}</span>
+      <span className={`text-xs font-bold ${active ? 'text-red-100 bg-red-700 px-2 py-0.5 rounded-full' : 'text-slate-400'}`}>
+        {time}
+      </span>
+    </div>
+
+    <div className={`p-4 ${active ? 'bg-gradient-to-b from-white to-red-50' : 'bg-white'}`}>
+      <div className="flex items-start gap-3">
+        <div className={`p-2 rounded-xl flex-shrink-0 ${active ? 'bg-red-100 text-red-600' : 'bg-slate-50 text-slate-400'}`}>
+          {icon}
+        </div>
+        <div>
+          <h3 className={`font-bold text-lg leading-tight mb-1 ${active ? 'text-red-900' : 'text-slate-800'}`}>{title}</h3>
+          <p className="text-sm text-slate-600 leading-relaxed">{desc}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const ShareCard = ({ title, text, tags, onCopy }: { title: string, text: string, tags: string, onCopy: () => void }) => (
+  <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm mb-4 relative overflow-hidden group">
+    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-100 transition-opacity">
+      <Copy className="w-5 h-5 text-slate-400" />
+    </div>
+    <h3 className="text-xs font-bold uppercase text-slate-400 mb-2 tracking-wider">{title}</h3>
+    <div className="bg-slate-50 p-3 rounded-xl text-slate-800 text-sm leading-relaxed font-medium mb-3 border border-slate-100">
+      "{text} {tags}"
+    </div>
+    <button onClick={() => { copyToClipboard(`${text} ${tags}`, onCopy); }} className="w-full bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm active:scale-95">
+      <Copy size={16} /> Kopijuoti tekstą
+    </button>
+  </div>
+);
+
+// --- Pagrindinis App ---
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<'rally' | 'history' | 'changes' | 'share'>('rally');
+  const [showToast, setShowToast] = useState(false);
+
+  const handleCopy = () => {
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-24">
+      <Toast show={showToast} />
+      
+      {/* Header */}
+      <div className="bg-white sticky top-0 z-50 px-5 py-4 shadow-sm border-b border-slate-100 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 bg-red-600 rounded-full animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.7)]"></div>
+          <span className="font-black text-xl tracking-tight uppercase italic">LRT Gynyba</span>
+        </div>
+        <div className="flex gap-2">
+           <span className="text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded uppercase animate-pulse">Lemiama Savaitė</span>
+        </div>
+      </div>
+
+      <main className="max-w-md mx-auto px-4 py-6">
+        
+        {/* TAB: MITINGAS (RALLY) */}
+        {activeTab === 'rally' && (
+          <div className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+            
+            {/* Banner: All Days */}
+            <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 mb-6 flex items-start gap-3">
+              <Info className="text-blue-600 w-5 h-5 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-blue-900 font-medium">
+                <strong>Svarbu:</strong> Protestuotojai budi ir yra laukiami prie Seimo <span className="underline">visomis dienomis</span> (Antradienį–Ketvirtadienį).
+              </p>
+            </div>
+
+            {/* Massive Hero Card (Wednesday) */}
+            <div className="bg-red-600 text-white rounded-3xl p-1 shadow-xl shadow-red-200 mb-8 relative overflow-hidden transform transition-transform hover:scale-[1.01]">
+              <div className="bg-gradient-to-b from-red-500 to-red-700 rounded-[20px] p-6 relative z-10">
+                <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
+                
+                <div className="flex justify-between items-start mb-4">
+                    <div className="bg-yellow-400 text-red-900 px-3 py-1 rounded-full text-xs font-black uppercase flex items-center gap-1 shadow-sm">
+                        <Flame size={12} fill="currentColor" />
+                        Svarbiausia Diena
+                    </div>
+                </div>
+
+                <h1 className="text-4xl font-black leading-[0.9] mb-2 drop-shadow-lg">
+                  TREČIADIENIS<br/>(17 d.)
+                </h1>
+                
+                <div className="text-red-100 text-lg font-medium leading-tight mb-6">
+                  Įstatymo priėmimo išvakarės.
+                </div>
+
+                <div className="bg-black/20 rounded-xl p-4 backdrop-blur-sm border border-black/10 mb-6">
+                   <div className="flex items-center gap-3 mb-2">
+                      <Clock className="text-yellow-300 w-6 h-6 flex-shrink-0" />
+                      <div className="flex flex-col">
+                        <span className="font-black text-2xl leading-none">18:00 - 20:00</span>
+                        <span className="text-xs uppercase opacity-80">Pagrindinis Protestas</span>
+                      </div>
+                   </div>
+                   <div className="h-px bg-white/10 w-full my-3"></div>
+                   <div className="flex items-center gap-3">
+                      <Radio className="text-red-200 w-5 h-5 flex-shrink-0" />
+                      <span className="text-sm leading-tight">Nuo 9:00 ryto – Gyvos LRT Radijo transliacijos ir laužai.</span>
+                   </div>
+                </div>
+
+                <a 
+                  href="https://www.facebook.com/share/14Uisx7QZNr/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="w-full bg-white text-red-700 font-black text-lg py-4 rounded-xl hover:bg-slate-50 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg uppercase tracking-wide"
+                >
+                  <Facebook className="w-5 h-5" />
+                  Renginio Detalės
+                </a>
+              </div>
+            </div>
+
+            <h2 className="text-xl font-bold mb-4 px-1 flex items-center gap-2 text-slate-800">
+              <CalendarDays className="text-red-600" />
+              Savaitės Tvarkaraštis
+            </h2>
+            
+            <div className="space-y-4">
+              <ScheduleItem 
+                day="Antradienis"
+                date="Gruodžio 16"
+                time="Nuo 9:00"
+                title="Svarstymas Seime"
+                desc="Protestuotojai renkasi nuo ryto. Degs laisvės laužai. Svarbu parodyti, kad mes stebime procesą."
+                icon={<Eye size={20} />}
+              />
+              <ScheduleItem 
+                day="Trečiadienis"
+                date="Gruodžio 17"
+                time="18:00 - 20:00"
+                title="LEMIAMAS MITINGAS"
+                desc="Visų mobilizacija. Jei gali ateiti tik vieną dieną – ateik šiandien. Tai paskutinis įspėjimas prieš balsavimą."
+                icon={<Megaphone size={20} />}
+                active={true}
+              />
+              <ScheduleItem 
+                day="Ketvirtadienis"
+                date="Gruodžio 18"
+                time="Visą dieną"
+                title="Balsavimo Diena"
+                desc="Seimas balsuos dėl įstatymo priėmimo. Būsime ten ir stebėsime, kaip balsuoja kiekvienas Seimo narys."
+                icon={<Gavel size={20} />}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ISTORIJA (TIMELINE) */}
+        {activeTab === 'history' && (
+          <div className="animate-in fade-in duration-300">
+            <h2 className="text-2xl font-bold mb-6 px-1">Kaip čia atsidūrėme?</h2>
+            
+            <TimelineEvent 
+              date="Lapkritis"
+              title="Pirminis Siūlymas"
+              desc="R. Žemaitaičio 'Nemuno aušra' įregistruoja pataisas. Tikslas – palengvinti direktoriaus atleidimą sumažinant balsų skaičių."
+              status="past"
+            />
+            <TimelineEvent 
+              date="Gruodžio 9 d."
+              title="Masinis Protestas"
+              desc="10-40 tūkst. žmonių susirenka prie Seimo su šūkiu 'Šalin rankas nuo laisvo žodžio'. Parodėme, kad netylėsime."
+              status="past"
+            />
+            <TimelineEvent 
+              date="Gruodžio 11 d."
+              title="Skuba ir Boikotas"
+              desc="Ignoruodami protestą, valdantieji pritaria SKUBOS tvarkai. Opozicija palieka salę. Dialogas nutrūksta."
+              status="past"
+            />
+            <TimelineEvent 
+              date="Gruodžio 16-18 d."
+              title="Lemiama Savaitė (Dabar)"
+              desc="Laužai, radijo transliacijos ir nuolatinis budėjimas prie Seimo. Lemiama kova prieš priėmimą."
+              status="current"
+            />
+            <TimelineEvent 
+              date="Ateitis"
+              title="Prezidento Veto?"
+              desc="Jei Seimas priims įstatymą, tikimasi Prezidento veto. Prie Prezidentūros įrengtas 'Bestuburių parkas'."
+              status="future"
+            />
+          </div>
+        )}
+
+        {/* TAB: POKYČIAI (CHANGES + EMFA) */}
+        {activeTab === 'changes' && (
+          <div className="animate-in fade-in duration-300">
+             <div className="bg-blue-50 p-5 rounded-2xl border border-blue-100 mb-6">
+                <h2 className="text-xl font-bold text-blue-900 mb-2">Kas keičiasi ir kodėl tai neteisėta?</h2>
+                <p className="text-sm text-blue-800 leading-relaxed">
+                  Buldozeriu stumiamos pataisos ne tik mažina saugumą, bet ir tiesiogiai prieštarauja Europos Sąjungos teisei (EMFA).
+                </p>
+             </div>
+
+             <ComparisonCard 
+               title="Vadovo Atleidimas"
+               icon={<Gavel size={18} className="text-slate-600" />}
+               oldState="8 balsai + Viešas Interesas"
+               newState="7 balsai + 'Nepasitikėjimas'"
+               emfa="EMFA 5 str. 2 dalis: „Valstybės narės užtikrina, kad [...] vadovai būtų atleidžiami tik iš anksto nustatytais teisiniais pagrindais.“ Politinis nepasitikėjimas nėra teisinis pagrindas."
+               impact="Panaikinamas reikalavimas pagrįsti atleidimą (viešasis interesas). Vadovas tampa priklausomas nuo politikų malonės."
+             />
+
+             <ComparisonCard 
+               title="Balsavimo Būdas"
+               icon={<EyeOff size={18} className="text-slate-600" />}
+               oldState="Atviras balsavimas"
+               newState="Slaptas balsavimas"
+               emfa="EMFA preambulė ir 5 str. pabrėžia skaidrumo ir atskaitomybės principus. Slaptas balsavimas neleidžia visuomenei patikrinti, ar sprendimas atleisti vadovą buvo teisiškai pagrįstas, kaip reikalauja reglamentas."
+               impact="Visuomenė nežinos, kaip balsavo jų deleguoti tarybos nariai. Panaikinama asmeninė atsakomybė už sprendimus."
+             />
+
+             <ComparisonCard 
+               title="Tarybos Nepriklausomumas"
+               icon={<Users size={18} className="text-slate-600" />}
+               oldState="Sunkiau politizuoti (8/12)"
+               newState="Lengviau užvaldyti (7/12)"
+               emfa="EMFA 5 str. 1 dalis reikalauja, kad visuomeninės žiniasklaidos valdybos būtų apsaugotos nuo politinės įtakos. Kartelės mažinimas tiesiogiai palengvina politinį kišimąsi."
+               impact="Valdančioji dauguma galės lengviau primesti savo valią LRT tarybai ir skirti sau palankų vadovą."
+             />
+          </div>
+        )}
+
+        {/* TAB: SHARE (DALINKIS) */}
+        {activeTab === 'share' && (
+          <div className="animate-in fade-in duration-300">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-3 animate-pulse">
+                <Share2 className="w-8 h-8 text-red-600" />
+              </div>
+              <h2 className="text-2xl font-bold">Pakviesk Draugus</h2>
+              <p className="text-slate-500 text-sm">
+                Trečiadienis - lemiama diena. Mums reikia masės.
+              </p>
+            </div>
+
+            <ShareCard 
+              title="SMS Draugui (Trečiadieniui)"
+              text="Labas! Trečiadienį 18:00 varom prie Seimo? Tai svarbiausias LRT palaikymo protestas prieš balsavimą. Bus laužai, radijas. Reikia palaikyti laisvą žodį."
+              tags=""
+              onCopy={handleCopy}
+            />
+
+            <ShareCard 
+              title="Facebook / Instagram"
+              text="LRT likimas sprendžiamas dabar. Seimas skubos tvarka bando perimti žiniasklaidos kontrolę. TREČIADIENĮ (17 d.) 18 val. renkamės prie Seimo. Tai svarbiausias protestas. Ateik ir apgink laisvą žodį! #ŠalinRankas"
+              tags=""
+              onCopy={handleCopy}
+            />
+          </div>
+        )}
+
+      </main>
+
+      {/* Bottom Navigation */}
+ <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-4 py-2 flex justify-between items-center z-50 pb-safe shadow-[0_-5px_20px_rgba(0,0,0,0.05)]">
+        <button 
+          onClick={() => setActiveTab('rally')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-all duration-300 ${activeTab === 'rally' ? 'text-red-600 bg-red-50 min-w-[70px] scale-105 shadow-sm ring-1 ring-red-100' : 'text-slate-400 hover:bg-slate-50'}`}
+        >
+          <Flame size={20} strokeWidth={activeTab === 'rally' ? 2.5 : 2} className={activeTab === 'rally' ? 'fill-red-100' : ''} />
+          <span className="text-[10px] font-black mt-1 uppercase tracking-wide">Mitingas</span>
+        </button>
+
+        <button 
+          onClick={() => setActiveTab('history')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-all duration-300 ${activeTab === 'history' ? 'text-slate-800 bg-slate-100 min-w-[60px] scale-105' : 'text-slate-400 hover:bg-slate-50'}`}
+        >
+          <History size={20} strokeWidth={activeTab === 'history' ? 2.5 : 2} />
+          <span className="text-[10px] font-bold mt-1">Eiga</span>
+        </button>
+        
+        <button 
+          onClick={() => setActiveTab('changes')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-all duration-300 ${activeTab === 'changes' ? 'text-blue-600 bg-blue-50 min-w-[60px] scale-105 shadow-sm ring-1 ring-blue-100' : 'text-slate-400 hover:bg-slate-50'}`}
+        >
+          <ArrowRight size={20} strokeWidth={activeTab === 'changes' ? 2.5 : 2} />
+          <span className="text-[10px] font-bold mt-1">Pokyčiai</span>
+        </button>
+
+        <button 
+          onClick={() => setActiveTab('share')}
+          className={`flex flex-col items-center p-2 rounded-xl transition-all duration-300 ${activeTab === 'share' ? 'text-slate-800 bg-slate-100 min-w-[60px] scale-105 shadow-sm' : 'text-slate-400 hover:bg-slate-50'}`}
+        >
+          <Share2 size={20} strokeWidth={activeTab === 'share' ? 2.5 : 2} />
+          <span className="text-[10px] font-bold mt-1">Dalintis</span>
+        </button>
+      </div>
+
+      <style>{`
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
+      `}</style>
+    </div>
+  );
+}
